@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CallOutcome {
+  CLOSED
+  CALLBACK
+  REFUSED
+  NO_ANSWER
+  IN_PROGRESS
+}
+
+enum SalonStatus {
+  NEW
+  IN_WORK
+  CLOSED
+  REFUSED
+}
+
+model Salon {
+  id            String      @id @default(cuid())
+  name          String
+  phone         String
+  address       String?
+  city          String?
+  rating        Float?
+  mastersCount  Int?
+  category      String?
+  source        String?
+  notes         String?
+  status        SalonStatus @default(NEW)
+  aiScore       Float?
+  aiReason      String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  calls         Call[]
+
+  @@index([status])
+  @@index([rating, mastersCount])
+}
+
+model Call {
+  id            String      @id @default(cuid())
+  salonId       String
+  salon         Salon       @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  operatorId    String?
+  operator      User?       @relation(fields: [operatorId], references: [id])
+  outcome       CallOutcome @default(IN_PROGRESS)
+  durationSec   Int?
+  recordingUrl  String?
+  notes         String?
+  callbackAt    DateTime?
+  startedAt     DateTime    @default(now())
+  endedAt       DateTime?
+
+  @@index([salonId])
+  @@index([outcome])
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  passwordHash String
+  createdAt DateTime @default(now())
+  calls     Call[]
+}
