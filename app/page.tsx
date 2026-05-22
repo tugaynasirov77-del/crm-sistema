@@ -1,33 +1,27 @@
 import { prisma } from '@/lib/db';
+import { requireUser } from '@/lib/session';
+import ClientList from './client-list';
 
-export default async function Dashboard() {
-  const [total, newCount, inWork, closed, callsToday] = await Promise.all([
-    prisma.salon.count(),
-    prisma.salon.count({ where: { status: 'NEW' } }),
-    prisma.salon.count({ where: { status: 'IN_WORK' } }),
-    prisma.salon.count({ where: { status: 'CLOSED' } }),
-    prisma.call.count({ where: { startedAt: { gte: new Date(new Date().setHours(0, 0, 0, 0)) } } }),
-  ]);
+export const dynamic = 'force-dynamic';
 
-  const stats = [
-    { label: 'Салонов в базе', value: total },
-    { label: 'Новых', value: newCount },
-    { label: 'В работе', value: inWork },
-    { label: 'Сделок закрыто', value: closed },
-    { label: 'Звонков сегодня', value: callsToday },
-  ];
+export default async function Home({ searchParams }: { searchParams: { q?: string; status?: string } }) {
+  const user = await requireUser();
+  if (!user) return <div className="card">Доступ запрещён. Откройте приложение через Telegram-бота.</div>;
 
-  return (
-    <div>
-      <h1>Дашборд</h1>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 12 }}>
-        {stats.map(s => (
-          <div key={s.label} className="card">
-            <div style={{ fontSize: 12, color: '#666' }}>{s.label}</div>
-            <div style={{ fontSize: 28, fontWeight: 700, marginTop: 4 }}>{s.value}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  const q = searchParams.q?.trim();
+  const status = searchParams.status as any;
+  const clients = await prisma.client.findMany({
+    where: {
+      ...(status && status !== 'ALL' ? { status } : {}),
+      ...(q ? { OR: [
+        { name: { contains: q, mode: 'insensitive' } },
+        { phone: { contains: q } },
+        { company: { contains: q, mode: 'insensitive' } },
+      ] } : {}),
+    },
+    orderBy: { updatedAt: 'desc' },
+    take: 200,
+  });
+
+  return <ClientList initial={JSON.parse(JSON.stringify(clients))} q={q || ''} status={status || 'ALL'} />;
 }

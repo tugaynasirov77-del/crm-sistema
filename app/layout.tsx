@@ -1,19 +1,23 @@
 import './globals.css';
+import TgInit from './tg-init';
 
-export const metadata = { title: 'Mini CRM' };
+export const metadata = { title: 'CRM' };
+export const viewport = { width: 'device-width', initialScale: 1, maximumScale: 1, userScalable: false };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ru">
+      <head>
+        <script src="https://telegram.org/js/telegram-web-app.js" async></script>
+      </head>
       <body>
-        <nav className="nav">
-          <a href="/">Дашборд</a>
-          <a href="/salons">Салоны</a>
-          <a href="/dialer">Обзвон</a>
-          <a href="/calls">История</a>
-          <a href="/ai">AI-поиск</a>
+        <TgInit />
+        <div className="app">{children}</div>
+        <nav className="tabbar">
+          <a href="/">Клиенты</a>
+          <a href="/new">＋ Добавить</a>
+          <a href="/me">Профиль</a>
         </nav>
-        <main className="container">{children}</main>
       </body>
     </html>
   );
